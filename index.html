@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xolo AI - Evaluaciones CREV (Vista Maestro)</title>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-dark: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-input: #0f172a;
+            --text-primary: #ffffff;
+            --text-secondary: #a0aec0;
+            --border-color: #2d3748;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--primary-gradient);
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .header svg { width: 40px; height: 40px; }
+        .header h1 { font-size: 1.5rem; font-weight: 600; }
+        .header .badge {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-left: auto;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 24px;
+        }
+
+        .config-panel {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            height: fit-content;
+            position: sticky;
+            top: 24px;
+        }
+
+        .config-panel h2 {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group small {
+            display: block;
+            font-size: 0.75rem;
+            color: #4a5568;
+            margin-top: 4px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover { background: rgba(255,255,255,0.15); }
+        .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-bottom: 16px;
+        }
+
+        .status-indicator.ready { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+        .status-indicator.loading { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+        .status-indicator.error { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+        .status-indicator .dot { 
+            width: 8px; 
+            height: 8px; 
+            border-radius: 50%; 
+            background: currentColor;
+        }
+        .status-indicator.loading .dot {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Results Panel */
+        .results-panel { display: flex; flex-direction: column; gap: 20px; }
+
+        .card-box {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-box h3 {
+            font-size: 1rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Overall Score */
+        .overall-score-card {
+            background: var(--primary-gradient);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .overall-score-card h3 { font-size: 1.1rem; margin: 0; }
+        .overall-score-card .score { font-size: 3rem; font-weight: 700; }
+
+        /* Transcript Info */
+        .transcript-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .transcript-stat {
+            background: rgba(255,255,255,0.05);
+            padding: 14px;
+            border-radius: 10px;
+        }
+
+        .transcript-stat .label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .transcript-stat .value {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 4px;
+            word-break: break-all;
+        }
+
+        /* Evaluations Grid */
+        .evaluations-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        /* Criterion Card */
+        .criterion-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid transparent;
+        }
+
+        .criterion-card.creatividad { border-left-color: #f472b6; }
+        .criterion-card.resolucion { border-left-color: #60a5fa; }
+        .criterion-card.entendimiento { border-left-color: #34d399; }
+        .criterion-card.vibe { border-left-color: #fbbf24; }
+
+        .criterion-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .criterion-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .criterion-score { font-size: 2rem; font-weight: 700; }
+        .criterion-card.creatividad .criterion-score { color: #f472b6; }
+        .criterion-card.resolucion .criterion-score { color: #60a5fa; }
+        .criterion-card.entendimiento .criterion-score { color: #34d399; }
+        .criterion-card.vibe .criterion-score { color: #fbbf24; }
+
+        .score-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease-out;
+        }
+
+        .criterion-card.creatividad .score-bar-fill { background: linear-gradient(90deg, #f472b6, #ec4899); }
+        .criterion-card.resolucion .score-bar-fill { background: linear-gradient(90deg, #60a5fa, #3b82f6); }
+        .criterion-card.entendimiento .score-bar-fill { background: linear-gradient(90deg, #34d399, #10b981); }
+        .criterion-card.vibe .score-bar-fill { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+
+        .justification {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .justification-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #667eea;
+            margin-bottom: 6px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 40px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg { width: 80px; height: 80px; opacity: 0.3; margin-bottom: 20px; }
+
+        /* Loading */
+        .loading-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Log Panel */
+        .log-panel {
+            background: #0d1117;
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 16px;
+            max-height: 180px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.7rem;
+        }
+
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .log-entry:last-child { border-bottom: none; }
+        .log-time { color: #7ee787; margin-right: 8px; }
+        .log-message { color: #c9d1d9; }
+        .log-message.error { color: #f85149; }
+        .log-message.success { color: #7ee787; }
+
+        /* Responsive */
+        @media (max-width: 1000px) {
+            .main-container { grid-template-columns: 1fr; }
+            .config-panel { position: static; }
+            .evaluations-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="45" fill="white" fill-opacity="0.2"/>
+            <path d="M30 40 Q50 20 70 40 Q75 50 70 60 Q50 80 30 60 Q25 50 30 40Z" fill="white"/>
+            <circle cx="40" cy="45" r="5" fill="#667eea"/>
+            <circle cx="60" cy="45" r="5" fill="#667eea"/>
+            <path d="M40 60 Q50 70 60 60" stroke="#667eea" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+        <h1>Xolo AI - Evaluaciones CREV</h1>
+        <span class="badge">Vista Maestro</span>
+    </header>
+
+    <div class="main-container">
+        <aside class="config-panel">
+            <h2>⚙️ Configuración</h2>
+
+            <div id="status" class="status-indicator ready">
+                <span class="dot"></span>
+                <span>Listo</span>
+            </div>
+
+            <div class="form-group">
+                <label>URL del Proxy</label>
+                <input type="text" id="proxyUrl" value="https://voiceflow-proxy.chat-gpt-bc7.workers.dev">
+            </div>
+
+            <div class="form-group">
+                <label>API Key</label>
+                <input type="password" id="apiKey" value="VF.DM.695f3315fab410bbd3f50b03.NomytlazXjVv3FqW">
+            </div>
+
+            <div class="form-group">
+                <label>Project ID</label>
+                <input type="text" id="projectId" value="6939acf1a9d88d0b36fcdacf">
+            </div>
+
+            <div class="form-group">
+                <label>Session ID del Estudiante</label>
+                <input type="text" id="sessionId" value="santi_26_50" placeholder="ej: santi_26_50">
+                <small>El ID único de la sesión del estudiante</small>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="fetchEvaluations()" id="fetchBtn">
+                    🔍 Obtener Evaluaciones
+                </button>
+                <button class="btn btn-secondary" onclick="fetchAndRun()">
+                    ⚡ Obtener y Ejecutar Nuevas
+                </button>
+            </div>
+
+            <div class="log-panel" id="logPanel"></div>
+        </aside>
+
+        <main class="results-panel">
+            <!-- Empty State -->
+            <div id="emptyState" class="card-box">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <h3 style="margin-bottom: 12px;">Sistema de Evaluaciones CREV</h3>
+                    <p>Ingresa el <strong>Session ID</strong> del estudiante y haz click en <strong>"Obtener Evaluaciones"</strong></p>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="card-box" style="display: none;">
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p id="loadingText">Obteniendo evaluaciones...</p>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div id="resultsContent" style="display: none;">
+                <div class="overall-score-card">
+                    <div>
+                        <h3>Puntuación General CREV</h3>
+                        <p style="opacity: 0.8; font-size: 0.85rem;">Promedio de los 4 criterios</p>
+                    </div>
+                    <div class="score" id="overallScore">--</div>
+                </div>
+
+                <div class="card-box">
+                    <h3>📋 Información de la Sesión</h3>
+                    <div class="transcript-info" id="transcriptInfo"></div>
+                </div>
+
+                <div class="evaluations-grid" id="evaluationsGrid"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ========================================
+        // CONFIGURACIÓN
+        // ========================================
+        const CREV_MAP = {
+            'CREV - Creatividad': { id: 'creatividad', emoji: '🎨', color: '#f472b6', order: 1 },
+            'CREV - Resolucion': { id: 'resolucion', emoji: '🔧', color: '#60a5fa', order: 2 },
+            'CREV - Entendimiento': { id: 'entendimiento', emoji: '💡', color: '#34d399', order: 3 },
+            'CREV - Vibe': { id: 'vibe', emoji: '✨', color: '#fbbf24', order: 4 }
+        };
+
+        let logs = [];
+        let projectEvaluations = [];
+
+        // ========================================
+        // UI HELPERS
+        // ========================================
+        function log(message, type = 'info') {
+            const time = new Date().toTimeString().slice(0, 8);
+            logs.unshift({ time, message, type });
+            if (logs.length > 20) logs = logs.slice(0, 20);
+            
+            document.getElementById('logPanel').innerHTML = logs.map(l => `
+                <div class="log-entry">
+                    <span class="log-time">${l.time}</span>
+                    <span class="log-message ${l.type}">${l.message}</span>
+                </div>
+            `).join('');
+        }
+
+        function setStatus(status, text) {
+            const el = document.getElementById('status');
+            el.className = `status-indicator ${status}`;
+            el.innerHTML = `<span class="dot"></span><span>${text}</span>`;
+        }
+
+        function showState(state, loadingText = '') {
+            document.getElementById('emptyState').style.display = state === 'empty' ? 'block' : 'none';
+            document.getElementById('loadingState').style.display = state === 'loading' ? 'block' : 'none';
+            document.getElementById('resultsContent').style.display = state === 'results' ? 'block' : 'none';
+            if (loadingText) document.getElementById('loadingText').textContent = loadingText;
+        }
+
+        // ========================================
+        // API CALL
+        // ========================================
+        async function apiCall(path, method = 'GET', body = null) {
+            const proxyUrl = document.getElementById('proxyUrl').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            
+            const url = `${proxyUrl.replace(/\/$/, '')}${path}`;
+            
+            const options = {
+                method,
+                headers: {
+                    'Authorization': apiKey,
+                    'Content-Type': 'application/json'
+                }
+            };
+            
+            if (body) options.body = JSON.stringify(body);
+
+            const response = await fetch(url, options);
+            const text = await response.text();
+            
+            try {
+                return { ok: response.ok, status: response.status, data: JSON.parse(text) };
+            } catch {
+                return { ok: response.ok, status: response.status, data: text };
+            }
+        }
+
+        // ========================================
+        // FETCH EVALUATIONS (existing)
+        // ========================================
+        async function fetchEvaluations() {
+            const projectId = document.getElementById('projectId').value.trim();
+            const sessionId = document.getElementById('sessionId').value.trim();
+
+            if (!sessionId) {
+                log('Ingresa un Session ID', 'error');
+                return;
+            }
+
+            setStatus('loading', 'Buscando...');
+            showState('loading', 'Obteniendo evaluaciones...');
+            log(`Buscando sesión: ${sessionId}`);
+
+            try {
+                // Get transcript from Analytics API
+                const result = await apiCall(
+                    `/v1/transcript/project/${projectId}`,
+                    'POST',
+                    { sessionID: sessionId }
+                );
+
+                if (!result.ok || !result.data?.transcripts?.length) {
+                    throw new Error('No se encontró la sesión');
+                }
+
+                const transcript = result.data.transcripts[0];
+                log(`Transcript encontrado: ${transcript.id}`, 'success');
+
+                // Check if evaluations exist
+                const evaluations = transcript.evaluations || [];
+                const crevEvals = evaluations.filter(e => CREV_MAP[e.name]);
+
+                if (crevEvals.length === 0) {
+                    log('No hay evaluaciones CREV ejecutadas', 'error');
+                    log('Usa "Obtener y Ejecutar Nuevas"');
+                    setStatus('ready', 'Sin evaluaciones');
+                    showState('empty');
+                    return;
+                }
+
+                log(`${crevEvals.length} evaluaciones CREV encontradas`, 'success');
+                displayResults(transcript, crevEvals);
+                setStatus('ready', 'Completado');
+                showState('results');
+
+            } catch (error) {
+                log(error.message, 'error');
+                setStatus('error', 'Error');
+                showState('empty');
+            }
+        }
+
+        // ========================================
+        // FETCH AND RUN NEW EVALUATIONS
+        // ========================================
+        async function fetchAndRun() {
+            const projectId = document.getElementById('projectId').value.trim();
+            const sessionId = document.getElementById('sessionId').value.trim();
+
+            if (!sessionId) {
+                log('Ingresa un Session ID', 'error');
+                return;
+            }
+
+            setStatus('loading', 'Procesando...');
+            showState('loading', 'Obteniendo transcript...');
+            log(`Procesando sesión: ${sessionId}`);
+
+            try {
+                // Step 1: Get evaluation definitions
+                log('Obteniendo definiciones CREV...');
+                const evalDefsResult = await apiCall(`/v1/transcript-evaluation/project/${projectId}`);
+                
+                if (!evalDefsResult.ok || !evalDefsResult.data?.evaluations) {
+                    throw new Error('No se pudieron obtener evaluaciones del proyecto');
+                }
+
+                projectEvaluations = evalDefsResult.data.evaluations.filter(e => CREV_MAP[e.name]);
+                log(`${projectEvaluations.length} evaluaciones CREV configuradas`, 'success');
+
+                // Step 2: Get transcript ID from Analytics API
+                log('Obteniendo transcript...');
+                const transcriptResult = await apiCall(
+                    `/v1/transcript/project/${projectId}`,
+                    'POST',
+                    { sessionID: sessionId }
+                );
+
+                if (!transcriptResult.ok || !transcriptResult.data?.transcripts?.length) {
+                    throw new Error('No se encontró la sesión');
+                }
+
+                const transcript = transcriptResult.data.transcripts[0];
+                const transcriptId = transcript.id;
+                log(`Transcript ID: ${transcriptId.slice(0, 12)}...`, 'success');
+
+                // Step 3: Run each evaluation
+                showState('loading', 'Ejecutando evaluaciones...');
+                const results = [];
+
+                for (const evalDef of projectEvaluations) {
+                    log(`Ejecutando: ${evalDef.name}...`);
+                    
+                    const runResult = await apiCall(
+                        `/v1/transcript-evaluation/${evalDef.id}/transcript/${transcriptId}`,
+                        'POST',
+                        { projectID: projectId }
+                    );
+
+                    if (runResult.ok && runResult.data?.result) {
+                        const r = runResult.data.result;
+                        results.push({
+                            id: evalDef.id,
+                            name: evalDef.name,
+                            value: r.value,
+                            reason: r.reason,
+                            cost: r.cost,
+                            maximumValue: evalDef.maximumValue || 5,
+                            minimumValue: evalDef.minimumValue || 1
+                        });
+                        log(`${evalDef.name}: ${r.value}/5 ✓`, 'success');
+                    } else {
+                        log(`Error en ${evalDef.name}`, 'error');
+                    }
+                }
+
+                if (results.length > 0) {
+                    displayResults(transcript, results);
+                    setStatus('ready', 'Completado');
+                    showState('results');
+                } else {
+                    throw new Error('No se pudieron ejecutar las evaluaciones');
+                }
+
+            } catch (error) {
+                log(error.message, 'error');
+                setStatus('error', 'Error');
+                showState('empty');
+            }
+        }
+
+        // ========================================
+        // DISPLAY RESULTS
+        // ========================================
+        function displayResults(transcript, evaluations) {
+            // Transcript info
+            const duration = transcript.properties?.find(p => p.name === 'duration');
+            const credits = transcript.properties?.find(p => p.name === 'credits');
+            
+            const durationMinutes = duration ? Math.floor(parseInt(duration.value) / 60) : null;
+            const durationSeconds = duration ? parseInt(duration.value) % 60 : null;
+            
+            document.getElementById('transcriptInfo').innerHTML = `
+                <div class="transcript-stat">
+                    <div class="label">Session ID</div>
+                    <div class="value">${transcript.sessionID || 'N/A'}</div>
+                </div>
+                <div class="transcript-stat">
+                    <div class="label">Fecha</div>
+                    <div class="value">${transcript.createdAt ? new Date(transcript.createdAt).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A'}</div>
+                </div>
+                <div class="transcript-stat">
+                    <div class="label">Duración</div>
+                    <div class="value">${durationMinutes !== null ? `${durationMinutes}m ${durationSeconds}s` : 'N/A'}</div>
+                </div>
+                <div class="transcript-stat">
+                    <div class="label">Créditos</div>
+                    <div class="value">${credits ? parseInt(credits.value).toLocaleString() : 'N/A'}</div>
+                </div>
+            `;
+
+            // Sort evaluations by CREV order
+            const sortedEvals = [...evaluations].sort((a, b) => {
+                const orderA = CREV_MAP[a.name]?.order || 99;
+                const orderB = CREV_MAP[b.name]?.order || 99;
+                return orderA - orderB;
+            });
+
+            // Evaluation cards
+            let scores = [];
+            let cardsHtml = '';
+
+            for (const evalData of sortedEvals) {
+                const crevInfo = CREV_MAP[evalData.name];
+                if (!crevInfo) continue;
+
+                const score = parseInt(evalData.value) || 0;
+                const maxScore = evalData.maximumValue || 5;
+                const percentage = (score / maxScore) * 100;
+                scores.push(score);
+
+                cardsHtml += `
+                    <div class="criterion-card ${crevInfo.id}">
+                        <div class="criterion-header">
+                            <span class="criterion-name">${crevInfo.emoji} ${evalData.name.replace('CREV - ', '')}</span>
+                            <span class="criterion-score">${score}/${maxScore}</span>
+                        </div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="justification">
+                            <div class="justification-label">Justificación del AI</div>
+                            ${evalData.reason || 'Sin justificación disponible'}
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('evaluationsGrid').innerHTML = cardsHtml;
+
+            // Overall score
+            const average = scores.length > 0 
+                ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)
+                : '--';
+            document.getElementById('overallScore').textContent = average;
+        }
+
+        // ========================================
+        // INIT
+        // ========================================
+        log('Sistema CREV listo');
+    </script>
+</body>
+</html>
